@@ -6,10 +6,9 @@ The way in which we decouple the conventional dependency in objects such that th
 *  Spring container manages/handles life cycle of objects.   
 *  Objects are created from Factory Pattern(Object Factory/Bean Factory).  
 *  It reads from a configuration(spring.xml) and then returns back the object(spring bean) created.  
-*  ApplicationContext is BeanFactory's big brother 👍  
-  
-
-  
+*  ApplicationContext is BeanFactory's big brother 👍
+*  ApplicationContext returns the spring bean only when a request is made using getBean("triangle"). Prior to that, AP looks up the spring.xml file, creates the bean and the desired bean is made available even before even a request is made.  
+ 
 ```java
 BeanFactory beanFactory = new XmlBeanFactory(new FileSystemResource("spring.xml"); 
 /*ApplicationContext applicationContext = new ClasspathApplicationContext("spring.xml"); 
@@ -90,8 +89,60 @@ Can be achieved through
 4. default (not autowired)
 
 ## Scopes in Spring
-Singleton
-Prototype
-Request
-Session
-Global Session
+Singleton - Only 1 bean created by bean factory throughout.  
+Prototype - Can instantiate any number of bean as and when required.  
+Request - Instantiates bean per servlet request.  
+Session - Instantiates bean per session.  
+Global Session - Instantiates bean per HTTP session. 
+
+## Bean Definition Inheritance
+Inherits the property of bean definition of other bean through the attribute parent="parentBeanId".  
+
+```xml
+/* <bean id="parenttriangle" class="com.industry.Triangle" abstract="true"/>
+abstract="true" is to be used when we want to use parenttriangle as a template and not to be initialized as a bean */
+
+<bean id="parenttriangle" class="com.industry.Triangle" />
+<property name="points" >
+<list>
+<ref bean="pointA" />
+</list>
+</property>
+</bean>
+
+<bean id="triangle1" class="com.industry.Triangle" parent="parenttriangle"/>  
+<property name="points" >
+<list merge="true">
+<ref bean="pointB" />
+</list>
+</property>
+</bean>
+```
+## Lifecycle Callbacks
+There are callbacks that can be called when the bean is being created and when the bean is about to be destroyed.  
+
+```java
+AbstractApplicationContext applicationContext = new ClassPathXmlApplicationContext("spring.xml");
+context.registerShutdownHook();
+```
+closes the applicationContext and destroy all the beans.
+implementing InitializingBean and DisposableBean i/f and adding unimplemented methods respectively.
+```xml
+<bean id=triangle" class="com.industry.Triangle" autowire="byName" init-method="myInit" destroy-method="cleanup"/>
+```
+```java
+public void myInit(){
+      System.out.println("Init method called");
+}
+
+public void cleanup(){
+      System.out.println("Destroy method called");
+}
+```
+
+applying init and detroying methods globally  
+```xml
+<beans default-init-method="myInit" default-destroy-method="cleanup">
+       <bean id=triangle" class="com.industry.Triangle" autowire="byName"/>
+</beans>
+```
