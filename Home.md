@@ -6,8 +6,11 @@ The way in which we decouple the conventional dependency in objects such that th
 *  Spring container manages/handles life cycle of objects.   
 *  Objects are created from Factory Pattern(Object Factory/Bean Factory).  
 *  It reads from a configuration(spring.xml) and then returns back the object(spring bean) created.  
-*  ApplicationContext is BeanFactory's big brother 👍
-*  ApplicationContext returns the spring bean only when a request is made using getBean("triangle"). Prior to that, AP looks up the spring.xml file, creates the bean and the desired bean is made available even before even a request is made.  
+
+## ApplicationContext 
+*  It is BeanFactory's big brother 👍. 
+*  It offers more functionality than BeanFactory, and hence prevailed over the later.
+*  It returns the spring bean only when a request is made using getBean("triangle"). Prior to that, AP looks up the spring.xml file, creates the bean and the desired bean is made available even before even a request is made.  
  
 ```java
 BeanFactory beanFactory = new XmlBeanFactory(new FileSystemResource("spring.xml"); 
@@ -16,6 +19,7 @@ place the xml in classpath i.e. inside src.*/
 Triangle triangle = (Triangle)beanFactory.getBean("triangle");  
 triangle.draw();  
 
+//somewhere in the code in Triangle class
 draw(){  
 System.out.println("Triangle drawn");  
 }  
@@ -23,7 +27,7 @@ System.out.println("Triangle drawn");
 ```xml
 <beans>  
 <bean id="triangle" class="com.industry.Triangle" />  
-</bean>  
+</beans>  
 ```
 
 ## Adding a preset value to the object  
@@ -50,8 +54,7 @@ public Triangle(String type){
       this.type = type;  
 }  
 ```
-```xml
-<beans>  
+```xml 
 <bean id="triangle" class="com.industry.Triangle" />  
  <constructor-arg value = "Equilateral" /> 
 </bean>  
@@ -146,3 +149,38 @@ applying init and detroying methods globally
        <bean id=triangle" class="com.industry.Triangle" autowire="byName"/>
 </beans>
 ```
+
+## PropertyPlaceHolder as a BeanFactoryPostProcessor
+
+```xml
+<bean id="PointA" class="com.industry.Point" >
+ <property name="x" value="${pointA.pointX}" />
+ <property name="y" value="${pointA.pointY}" />
+</bean>
+
+<bean class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
+ <property name="locations" value="pointsConfig.properties" />
+</bean>
+```
+
+pointsConfig.properties
+```properties
+${pointA.pointX}=0
+${pointA.pointY}=0
+```
+* executed before bean factory gets executed.
+* beanfactory will not see this place holders, it will directly see these as substituted values.  
+
+## Some Annotations
+@Required - use to throw an exception at the bean creation phase when a property goes missing in the bean.  
+@Autowired - manages dependency injection  
+First looks for the type of bean in spring.xml for a match.  
+Secondly looks for the name of bean in spring.xml for a match.  
+Lastly looks for the tag qualifier in spring.xml for a match.  
+
+## J250 standard annotations
+@Resource - Checks for the name with the bean definition in the xml.  
+@PostConstruct - Ensures code to be run as soon as bean in initialized.  
+@PreDestroy - Ensures code to be run just before destroying the bean.To be used along with registerShutdownHook().  
+
+<context:annotation-config /> is the shortcut for writing all the bean definitions for the respective beanPostProcessor.
